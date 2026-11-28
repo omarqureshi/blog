@@ -9,11 +9,15 @@ name: Publish Ruby CDK Docs
 
 on:
   workflow_dispatch:
-  # Chained after every successful gem publish so the docs can never silently
-  # trail the published gems (they read the latest gem off the feed).
-  workflow_run:
-    workflows: ["Publish Pre-release Packages"]
-    types: [completed]
+  # Weekly rebuild rather than after every gem publish. A full build regenerates
+  # and re-uploads the entire ~11k-file docs tree every run: the runner is fresh,
+  # so every file has a new mtime and `aws s3 sync` re-PUTs all of them. Chaining
+  # that to the nightly publish made S3 Tier-1 (PUT/LIST) requests the dominant
+  # line on the bill. The Ruby API surface changes rarely, so weekly + on-demand
+  # keeps the docs fresh at a fraction of the request cost — run this manually
+  # (workflow_dispatch) after a notable change if you don't want to wait.
+  schedule:
+    - cron: "0 5 * * 1"   # Mondays 05:00 UTC
 
 # Same group as publish-packages: the docs build reads the feed the publish
 # writes, so the two must never overlap. Never cancel a running publish.
@@ -27,9 +31,8 @@ permissions:
 
 jobs:
   docs:
-    # For chained runs, only proceed when the publish actually succeeded;
-    # manual dispatches always run.
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    # Runs on the weekly schedule or an explicit manual dispatch.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     environment: production
     steps:

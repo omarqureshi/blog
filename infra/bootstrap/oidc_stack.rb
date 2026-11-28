@@ -5,20 +5,32 @@ require 'aws-cdk-lib'
 # Bootstrap stack to create the OIDC Provider in AWS attached to a Github Repo
 class OIDCStack < AWSCDK::Stack
   GITHUB_DOMAIN = 'token.actions.githubusercontent.com'
-  GITHUB_ORG = 'omarqureshi'
-  GITHUB_REPO = 'blog'
+
+  # Every repository allowed to assume this role, as `sub` claim patterns.
+  #
+  # Two formats appear here because GitHub changed the claim. The newer one
+  # carries numeric ids -- `owner@ownerId/repo@repoId` -- which survive a rename
+  # and cannot be captured by someone who later takes the freed-up name. The
+  # bare `omarqureshi/blog` entry is the older format and has that weakness; it
+  # becomes `repo:omarqureshi@35229/blog@1249521847:*` when it is migrated.
+  ALLOWED_REPOS = [
+    'repo:omarqureshi/blog:*',
+    'repo:omarqureshi@35229/thebookface@1312371494:*',
+    'repo:omarqureshi@35229/thebookface-rpc@1321785917:*'
+  ].freeze
+
   PROVIDER_POLICY = {
     "StringLike": {
-      "#{GITHUB_DOMAIN}:sub": "repo:#{GITHUB_ORG}/#{GITHUB_REPO}:*"
+      "#{GITHUB_DOMAIN}:sub": ALLOWED_REPOS
     },
     "StringEquals": {
       "#{GITHUB_DOMAIN}:aud": 'sts.amazonaws.com'
     }
-  }.freeze!
+  }.freeze
 
   # Thumbprints for GitHub Actions (updated frequently,
   # but these are the current standard ones as of 2024/2025)
-  GITHUB_THUMBPRINT = %w[6938fd4d98bab03faadb97b34396831e3780aea1 1c58a3a8518e8759bf075b76b750d4f2df264fcd].freeze!
+  GITHUB_THUMBPRINT = %w[6938fd4d98bab03faadb97b34396831e3780aea1 1c58a3a8518e8759bf075b76b750d4f2df264fcd].freeze
 
   def initialize(scope, id, props = nil)
     super(scope, id, props)
@@ -55,12 +67,12 @@ class OIDCStack < AWSCDK::Stack
   end
 
   def create_role(provider)
-    AWSCDK::IAM::Role.new(
+    role = AWSCDK::IAM::Role.new(
       self,
       'GitHubActionsDeployRole', {
         role_name: 'GitHubActionsCDKRole',
         assumed_by: AWSCDK::IAM::OpenIdConnectPrincipal.new(provider, PROVIDER_POLICY),
-        description: 'Role assumed by GitHub Actions to deploy the Blog CDK stack'
+        description: 'Role assumed by GitHub Actions to deploy the CDK stacks in ALLOWED_REPOS'
       }
     )
 
@@ -69,5 +81,7 @@ class OIDCStack < AWSCDK::Stack
     # custom resources), AdministratorAccess is typically required for the CI/CD
     # role deploying CDK.
     role.add_managed_policy(AWSCDK::IAM::ManagedPolicy.from_aws_managed_policy_name('AdministratorAccess'))
+
+    role
   end
 end
