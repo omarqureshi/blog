@@ -39,7 +39,7 @@ const posts = (await getCollection('blog'))
 					posts.map((post) => (
 						<li>
 							<a href={`/blog/${post.id}/`}>
-								<h4>{post.data.title}</h4>
+								<h3>{post.data.title}</h3>
 								<p>{post.data.description}</p>
 							</a>
 						</li>
@@ -80,7 +80,7 @@ const posts = (await getCollection('blog'))
 				text-decoration: none;
 				color: inherit;
 			}
-			.latest-posts h4 {
+			.latest-posts h3 {
 				margin: 0 0 0.5rem 0;
 				font-size: 1rem;
 				line-height: 1.3;
