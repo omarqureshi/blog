@@ -3,7 +3,7 @@ import { getCollection } from 'astro:content';
 import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
-import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import { HOME_DESCRIPTION, HOME_TITLE } from '../consts';
 
 const posts = (await getCollection('blog'))
 	.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
@@ -13,14 +13,14 @@ const posts = (await getCollection('blog'))
 <!doctype html>
 <html lang="en">
 	<head>
-		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
+		<BaseHead title={HOME_TITLE} description={HOME_DESCRIPTION} />
 	</head>
 	<body>
 		<Header />
 		<main>
 			<h1>Hi, I'm Omar Qureshi</h1>
 			<p>
-				Hi, I'm Omar Qureshi. I help companies execute complex cloud migrations, scale for high-traffic environments, and drastically reduce their AWS costs. I also provide specialized Ruby consultancy for teams looking to scale or modernize their applications.
+				I help companies execute complex cloud migrations, scale for high-traffic environments, and drastically reduce their AWS costs. I also provide specialized Ruby consultancy for teams looking to scale or modernize their applications.
 			</p>
 			<p>
 				With over 20 years of engineering experience, I've headed the engineering department at Nmible, designed e-commerce systems at Scholastic Education, architected a Mental Health startup at BuddyApp, and powered the high-performance infrastructure for mobile games at SEGA HARDlight. I'm an unapologetic Rubyist who enjoys diving deep into infrastructure tooling, regardless of the language.
